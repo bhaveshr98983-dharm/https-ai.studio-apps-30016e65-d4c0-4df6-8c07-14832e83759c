@@ -1,0 +1,496 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "User preferences, currency conversion rate, and global lot-scaling step configuration.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Owner email address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Owner display name."
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "gu"],
+          "description": "Preferred interface language."
+        },
+        "usdToInrRate": {
+          "type": "number",
+          "description": "USD to INR conversion rate."
+        },
+        "activeAccountId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Currently selected broker account ID."
+        },
+        "lotStepAmount": {
+          "type": "number",
+          "description": "Incremental balance step in USD for scaling beyond top defined tier."
+        },
+        "lotStepIncrement": {
+          "type": "number",
+          "description": "Incremental lot size added per scaling step."
+        },
+        "themeId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Selected visual theme identifier."
+        },
+        "customCanvasBg": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional custom canvas background hex color."
+        },
+        "customSurfaceBg": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional custom card surface hex color."
+        },
+        "customTextColor": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional custom primary text hex color."
+        },
+        "customAccentColor": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional custom accent hex color."
+        },
+        "glassBlur": {
+          "type": "number",
+          "description": "Glassmorphism backdrop blur strength in px (0-40)."
+        },
+        "glassOpacity": {
+          "type": "number",
+          "description": "Glassmorphism card opacity percentage (10-100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "language",
+        "usdToInrRate",
+        "activeAccountId",
+        "lotStepAmount",
+        "lotStepIncrement",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LotRuleTier": {
+      "title": "LotRuleTier",
+      "description": "Configurable balance range to allowed XAUUSD lot size rule.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "minBalance": {
+          "type": "number",
+          "description": "Minimum balance in USD for this tier."
+        },
+        "maxBalance": {
+          "type": "number",
+          "description": "Maximum balance in USD for this tier."
+        },
+        "lotSize": {
+          "type": "number",
+          "description": "Allowed XAUUSD lot size for this balance range."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display sort order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "minBalance",
+        "maxBalance",
+        "lotSize",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BrokerAccount": {
+      "title": "BrokerAccount",
+      "description": "Broker trading account credentials, opening balance, and interest calculation targets.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "brokerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "serverName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "accountNumber": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "accountPassword": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["Standard", "Cent", "Raw Spread", "Pro", "Demo"]
+        },
+        "openingBalance": {
+          "type": "number"
+        },
+        "dailyTargetPercent": {
+          "type": "number"
+        },
+        "dailyTargetMinPercent": {
+          "type": "number",
+          "description": "Minimum daily target percentage (e.g. 0.50%)."
+        },
+        "dailyTargetMaxPercent": {
+          "type": "number",
+          "description": "Maximum daily target percentage (e.g. 1.50%)."
+        },
+        "monthlyTargetPercent": {
+          "type": "number"
+        },
+        "monthlyTargetMinPercent": {
+          "type": "number",
+          "description": "Minimum monthly target percentage (e.g. 10%)."
+        },
+        "monthlyTargetMaxPercent": {
+          "type": "number",
+          "description": "Maximum monthly target percentage (e.g. 25%)."
+        },
+        "dailyInterestMode": {
+          "type": "string",
+          "enum": ["compounding", "simple"]
+        },
+        "monthlyInterestMode": {
+          "type": "string",
+          "enum": ["compounding", "simple"]
+        },
+        "monthlyTradingDays": {
+          "type": "number"
+        },
+        "autoTradingDays": {
+          "type": "boolean",
+          "description": "Whether trading days per month auto-calculates from the calendar month."
+        },
+        "includeWeekends": {
+          "type": "boolean"
+        },
+        "mobileNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Trader mobile phone number associated with broker account."
+        },
+        "gmailId": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Gmail or email address associated with broker account."
+        },
+        "leverage": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Account leverage ratio (e.g. 1:500, 1:1000, Unlimited)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "active", "rejected"],
+          "description": "Account activation status; new OTP-verified accounts start pending until owner approval."
+        },
+        "gmailVerified": {
+          "type": "boolean",
+          "description": "Whether the Gmail ID passed 6-digit Gmail OTP verification."
+        },
+        "otpVerifiedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO timestamp when Gmail OTP was verified."
+        },
+        "approvedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO timestamp when the owner approved and activated the broker account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "accountLabel",
+        "brokerName",
+        "serverName",
+        "accountNumber",
+        "accountPassword",
+        "accountType",
+        "openingBalance",
+        "dailyTargetPercent",
+        "dailyInterestMode",
+        "monthlyInterestMode",
+        "monthlyTradingDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradeEntry": {
+      "title": "TradeEntry",
+      "description": "Daily XAUUSD trade profit or loss entry with lot-size risk classification and overtrading flag.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tradeDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "tradeTime": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional trade time or open-to-close time window."
+        },
+        "pair": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["BUY", "SELL"]
+        },
+        "lotSize": {
+          "type": "number"
+        },
+        "openPrice": {
+          "type": "number",
+          "description": "Optional entry open price."
+        },
+        "closePrice": {
+          "type": "number",
+          "description": "Optional exit close price."
+        },
+        "allowedLotAtTrade": {
+          "type": "number"
+        },
+        "balanceBeforeTrade": {
+          "type": "number"
+        },
+        "pnlUsd": {
+          "type": "number"
+        },
+        "riskStatus": {
+          "type": "string",
+          "enum": ["safe", "risky", "high_risk"]
+        },
+        "isOvertrade": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "accountId",
+        "tradeDate",
+        "pair",
+        "direction",
+        "lotSize",
+        "allowedLotAtTrade",
+        "balanceBeforeTrade",
+        "pnlUsd",
+        "riskStatus",
+        "isOvertrade",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CashTransaction": {
+      "title": "CashTransaction",
+      "description": "Deposit (add fund) or withdrawal entry linked to a broker account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["deposit", "withdrawal"]
+        },
+        "amountUsd": {
+          "type": "number"
+        },
+        "amountInr": {
+          "type": "number",
+          "description": "Optional actual INR amount paid or received for this fund transaction."
+        },
+        "effectiveRate": {
+          "type": "number",
+          "description": "Computed INR per 1 USD exchange rate for this transaction (amountInr / amountUsd)."
+        },
+        "txDate": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "method": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "accountId",
+        "type",
+        "amountUsd",
+        "txDate",
+        "method",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserWorkspace"
+      },
+      "description": "Private user workspace configuration and global scaling settings."
+    },
+    "/users/{userId}/lotRules/{ruleId}": {
+      "schema": {
+        "$ref": "#/entities/LotRuleTier"
+      },
+      "description": "User-editable lot size rules per balance bracket."
+    },
+    "/users/{userId}/brokerAccounts/{accountId}": {
+      "schema": {
+        "$ref": "#/entities/BrokerAccount"
+      },
+      "description": "User's multi-broker trading accounts with login reference and targets."
+    },
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": {
+        "$ref": "#/entities/TradeEntry"
+      },
+      "description": "Daily XAUUSD trade profit/loss logs linked to a broker account."
+    },
+    "/users/{userId}/cashTransactions/{txId}": {
+      "schema": {
+        "$ref": "#/entities/CashTransaction"
+      },
+      "description": "Deposits and withdrawals linked to a broker account."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "AurumLedger — XAUUSD Gold P&L & Risk Terminal",
+  "description": "Forex Gold (XAUUSD) profit & loss journal, dynamic lot-size risk guard, compounding & simple interest monthly calendar, USD/INR converter, and multi-broker account manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

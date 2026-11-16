@@ -1,0 +1,318 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    // Validation Helper: UserWorkspace
+    function isValidUserWorkspace(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'language', 'usdToInrRate',
+        'activeAccountId', 'lotStepAmount', 'lotStepIncrement',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'language', 'usdToInrRate',
+        'activeAccountId', 'lotStepAmount', 'lotStepIncrement',
+        'themeId', 'customCanvasBg', 'customSurfaceBg', 'customTextColor',
+        'customAccentColor', 'glassBlur', 'glassOpacity', 'createdAt', 'updatedAt'
+      ])
+      && (!('themeId' in data) || (data.themeId is string && data.themeId.size() <= 40))
+      && (!('customCanvasBg' in data) || (data.customCanvasBg is string && data.customCanvasBg.size() <= 20))
+      && (!('customSurfaceBg' in data) || (data.customSurfaceBg is string && data.customSurfaceBg.size() <= 20))
+      && (!('customTextColor' in data) || (data.customTextColor is string && data.customTextColor.size() <= 20))
+      && (!('customAccentColor' in data) || (data.customAccentColor is string && data.customAccentColor.size() <= 20))
+      && (!('glassBlur' in data) || (data.glassBlur is number && data.glassBlur >= 0 && data.glassBlur <= 40))
+      && (!('glassOpacity' in data) || (data.glassOpacity is number && data.glassOpacity >= 10 && data.glassOpacity <= 100))
+      && isValidId(data.uid)
+      && data.uid == request.auth.uid
+      && data.email is string && data.email.size() <= 200
+      && data.displayName is string && data.displayName.size() <= 120
+      && data.language is string && data.language in ['en', 'gu']
+      && data.usdToInrRate is number && data.usdToInrRate > 0 && data.usdToInrRate <= 1000
+      && data.activeAccountId is string && data.activeAccountId.size() <= 128
+      && data.lotStepAmount is number && data.lotStepAmount >= 1 && data.lotStepAmount <= 1000000
+      && data.lotStepIncrement is number && data.lotStepIncrement >= 0.01 && data.lotStepIncrement <= 100
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Helper: LotRuleTier
+    function isValidLotRuleTier(data, ruleId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'minBalance', 'maxBalance', 'lotSize',
+        'sortOrder', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'userId', 'minBalance', 'maxBalance', 'lotSize',
+        'sortOrder', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.id == ruleId
+      && isValidId(data.userId)
+      && data.userId == request.auth.uid
+      && data.minBalance is number && data.minBalance >= 0 && data.minBalance <= 100000000
+      && data.maxBalance is number && data.maxBalance >= data.minBalance && data.maxBalance <= 100000000
+      && data.lotSize is number && data.lotSize >= 0.01 && data.lotSize <= 1000
+      && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Helper: BrokerAccount
+    function isValidBrokerAccount(data, accountId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'accountLabel', 'brokerName', 'serverName',
+        'accountNumber', 'accountPassword', 'accountType', 'openingBalance',
+        'dailyTargetPercent', 'dailyInterestMode', 'monthlyInterestMode',
+        'monthlyTradingDays', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'userId', 'accountLabel', 'brokerName', 'serverName',
+        'accountNumber', 'accountPassword', 'accountType', 'openingBalance',
+        'dailyTargetPercent', 'dailyTargetMinPercent', 'dailyTargetMaxPercent',
+        'monthlyTargetPercent', 'monthlyTargetMinPercent', 'monthlyTargetMaxPercent',
+        'dailyInterestMode', 'monthlyInterestMode',
+        'monthlyTradingDays', 'autoTradingDays', 'includeWeekends',
+        'mobileNumber', 'gmailId', 'leverage',
+        'status', 'gmailVerified', 'otpVerifiedAt', 'approvedAt',
+        'createdAt', 'updatedAt'
+      ])
+      && (!('includeWeekends' in data) || data.includeWeekends is bool)
+      && (!('autoTradingDays' in data) || data.autoTradingDays is bool)
+      && (!('dailyTargetMinPercent' in data) || (data.dailyTargetMinPercent is number && data.dailyTargetMinPercent >= 0.01 && data.dailyTargetMinPercent <= 100))
+      && (!('dailyTargetMaxPercent' in data) || (data.dailyTargetMaxPercent is number && data.dailyTargetMaxPercent >= 0.01 && data.dailyTargetMaxPercent <= 100))
+      && (!('monthlyTargetPercent' in data) || (data.monthlyTargetPercent is number && data.monthlyTargetPercent >= 0.01 && data.monthlyTargetPercent <= 10000))
+      && (!('monthlyTargetMinPercent' in data) || (data.monthlyTargetMinPercent is number && data.monthlyTargetMinPercent >= 0.01 && data.monthlyTargetMinPercent <= 10000))
+      && (!('monthlyTargetMaxPercent' in data) || (data.monthlyTargetMaxPercent is number && data.monthlyTargetMaxPercent >= 0.01 && data.monthlyTargetMaxPercent <= 10000))
+      && (!('mobileNumber' in data) || (data.mobileNumber is string && data.mobileNumber.size() <= 24))
+      && (!('gmailId' in data) || (data.gmailId is string && data.gmailId.size() <= 120))
+      && (!('leverage' in data) || (data.leverage is string && data.leverage.size() <= 20))
+      && (!('status' in data) || (data.status is string && data.status in ['pending', 'active', 'rejected']))
+      && (!('gmailVerified' in data) || data.gmailVerified is bool)
+      && (!('otpVerifiedAt' in data) || (data.otpVerifiedAt is string && data.otpVerifiedAt.size() <= 40))
+      && (!('approvedAt' in data) || (data.approvedAt is string && data.approvedAt.size() <= 40))
+      && isValidId(data.id)
+      && data.id == accountId
+      && isValidId(data.userId)
+      && data.userId == request.auth.uid
+      && data.accountLabel is string && data.accountLabel.size() >= 1 && data.accountLabel.size() <= 80
+      && data.brokerName is string && data.brokerName.size() >= 1 && data.brokerName.size() <= 80
+      && data.serverName is string && data.serverName.size() <= 80
+      && data.accountNumber is string && data.accountNumber.size() >= 1 && data.accountNumber.size() <= 64
+      && data.accountPassword is string && data.accountPassword.size() <= 128
+      && data.accountType is string && data.accountType in ['Standard', 'Cent', 'Raw Spread', 'Pro', 'Demo']
+      && data.openingBalance is number && data.openingBalance >= 0 && data.openingBalance <= 100000000
+      && data.dailyTargetPercent is number && data.dailyTargetPercent >= 0.01 && data.dailyTargetPercent <= 100
+      && data.dailyInterestMode is string && data.dailyInterestMode in ['compounding', 'simple']
+      && data.monthlyInterestMode is string && data.monthlyInterestMode in ['compounding', 'simple']
+      && data.monthlyTradingDays is number && data.monthlyTradingDays >= 1 && data.monthlyTradingDays <= 31
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // Validation Helper: TradeEntry
+    function isValidTradeEntry(data, tradeId) {
+      return data.keys().hasAll([
+        'id', 'userId', 'accountId', 'tradeDate', 'pair', 'direction',
+        'lotSize', 'allowedLotAtTrade', 'balanceBeforeTrade', 'pnlUsd',
+        'riskStatus', 'isOvertrade', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'userId', 'accountId', 'tradeDate', 'tradeTime', 'pair', 'direction',
+        'lotSize', 'openPrice', 'closePrice', 'allowedLotAtTrade', 'balanceBeforeTrade', 'pnlUsd',
+        'riskStatus', 'isOvertrade', 'notes', 'createdAt', 'updatedAt'
+      ])
+      && (!('tradeTime' in data) || (data.tradeTime is string && data.tradeTime.size() <= 40))
+      && (!('openPrice' in data) || (data.openPrice is number && data.openPrice >= 0 && data.openPrice <= 10000000))
+      && (!('closePrice' in data) || (data.closePrice is number && data.closePrice >= 0 && data.closePrice <= 10000000))
+      && isValidId(data.id)
+      && data.id == tradeId
+      && isValidId(data.userId)
+      && data.userId == request.auth.uid
+      && isValidId(data.accountId)
+      && data.tradeDate is string && data.tradeDate.size() == 10 && data.tradeDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+      && data.pair is string && data.pair.size() >= 1 && data.pair.size() <= 20
+      && data.direction is string && data.direction in ['BUY', 'SELL']
+      && data.lotSize is number && data.lotSize > 0 && data.lotSize <= 1000
+      && data.allowedLotAtTrade is number && data.allowedLotAtTrade >= 0 && data.allowedLotAtTrade <= 1000
+      && data.balanceBeforeTrade is number && data.balanceBeforeTrade >= 0 && data.balanceBeforeTrade <= 100000000
+      && data.pnlUsd is number && data.pnlUsd >= -100000000 && data.pnlUsd <= 100000000
+      && data.riskStatus is string && data.riskStatus in ['safe', 'risky', 'high_risk']
+      && data.isOvertrade is bool
+      && data.notes is string && data.notes.size() <= 300
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // User Workspace Document
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'language', 'usdToInrRate', 'activeAccountId',
+          'lotStepAmount', 'lotStepIncrement', 'themeId',
+          'customCanvasBg', 'customSurfaceBg', 'customTextColor',
+          'customAccentColor', 'glassBlur', 'glassOpacity', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Subcollection: Lot Size Rules
+      match /lotRules/{ruleId} {
+        allow get: if isValidId(userId) && isValidId(ruleId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(ruleId)
+          && isOwner(userId)
+          && isValidLotRuleTier(incoming(), ruleId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(ruleId)
+          && isOwner(userId)
+          && isValidLotRuleTier(incoming(), ruleId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'minBalance', 'maxBalance', 'lotSize', 'sortOrder', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(ruleId) && isOwner(userId);
+      }
+
+      // Subcollection: Broker Accounts
+      match /brokerAccounts/{accountId} {
+        allow get: if isValidId(userId) && isValidId(accountId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(accountId)
+          && isOwner(userId)
+          && isValidBrokerAccount(incoming(), accountId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(accountId)
+          && isOwner(userId)
+          && isValidBrokerAccount(incoming(), accountId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'accountLabel', 'brokerName', 'serverName', 'accountNumber',
+            'accountPassword', 'accountType', 'openingBalance',
+            'dailyTargetPercent', 'dailyTargetMinPercent', 'dailyTargetMaxPercent',
+            'monthlyTargetPercent', 'monthlyTargetMinPercent', 'monthlyTargetMaxPercent',
+            'dailyInterestMode', 'monthlyInterestMode',
+            'monthlyTradingDays', 'autoTradingDays', 'includeWeekends',
+            'mobileNumber', 'gmailId', 'leverage',
+            'status', 'gmailVerified', 'otpVerifiedAt', 'approvedAt',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(accountId) && isOwner(userId);
+      }
+
+      // Subcollection: Daily Trade Entries
+      match /trades/{tradeId} {
+        allow get: if isValidId(userId) && isValidId(tradeId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(tradeId)
+          && isOwner(userId)
+          && isValidTradeEntry(incoming(), tradeId)
+          && exists(/databases/$(database)/documents/users/$(userId)/brokerAccounts/$(incoming().accountId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(tradeId)
+          && isOwner(userId)
+          && isValidTradeEntry(incoming(), tradeId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().accountId == existing().accountId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'tradeDate', 'tradeTime', 'pair', 'direction', 'lotSize',
+            'openPrice', 'closePrice', 'allowedLotAtTrade',
+            'balanceBeforeTrade', 'pnlUsd', 'riskStatus', 'isOvertrade',
+            'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(tradeId) && isOwner(userId);
+      }
+
+      // Subcollection: Cash Transactions (Add Fund / Withdrawal)
+      match /cashTransactions/{txId} {
+        function isValidCashTx(data) {
+          return data.keys().hasAll([
+            'id', 'userId', 'accountId', 'type', 'amountUsd',
+            'txDate', 'method', 'notes', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'id', 'userId', 'accountId', 'type', 'amountUsd', 'amountInr', 'effectiveRate',
+            'txDate', 'method', 'notes', 'createdAt', 'updatedAt'
+          ])
+          && (!('amountInr' in data) || (data.amountInr is number && data.amountInr > 0 && data.amountInr <= 10000000000))
+          && (!('effectiveRate' in data) || (data.effectiveRate is number && data.effectiveRate > 0 && data.effectiveRate <= 100000))
+          && isValidId(data.id)
+          && data.id == txId
+          && isValidId(data.userId)
+          && data.userId == request.auth.uid
+          && isValidId(data.accountId)
+          && data.type is string && data.type in ['deposit', 'withdrawal']
+          && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 100000000
+          && data.txDate is string && data.txDate.size() == 10 && data.txDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && data.method is string && data.method.size() >= 1 && data.method.size() <= 60
+          && data.notes is string && data.notes.size() <= 300
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+        }
+
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(txId)
+          && isOwner(userId)
+          && isValidCashTx(incoming())
+          && exists(/databases/$(database)/documents/users/$(userId)/brokerAccounts/$(incoming().accountId))
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+      }
+    }
+  }
+}
